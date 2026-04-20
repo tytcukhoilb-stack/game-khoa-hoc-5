@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chinh phục kiến thức Khoa học 5</title>
+    <style>
+        :root {
+            --bg-color: #f0f7f4;
+            --primary-color: #78c2ad;
+            --secondary-color: #f39c12;
+            --text-color: #2c3e50;
+            --white: #ffffff;
+            --wrong-color: #e74c3c;
+            --correct-color: #2ecc71;
+            --gray-blue: #95a5a6;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 700px;
+            background: var(--white);
+            border-radius: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            height: 12px;
+            background: #eee;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        #progress-bar {
+            height: 100%;
+            background: var(--primary-color);
+            width: 0%;
+            border-radius: 10px;
+            transition: width 0.4s ease;
+        }
+
+        /* Screen Styles */
+        .screen { display: none; }
+        .active { display: block; animation: fadeIn 0.5s ease; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 { color: var(--primary-color); text-align: center; font-size: 1.8rem; }
+        .stats { text-align: center; font-weight: bold; margin-bottom: 10px; color: var(--gray-blue); }
+
+        .question-text {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            font-weight: 600;
+        }
+
+        /* Option Buttons */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .btn-option {
+            background: #f9f9f9;
+            border: 2px solid #eee;
+            padding: 15px 20px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 1rem;
+            text-align: left;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+        }
+
+        .btn-option:hover { background: #f0f0f0; border-color: var(--primary-color); }
+        .btn-option.correct { background: var(--correct-color); color: white; border-color: var(--correct-color); }
+        .btn-option.wrong { background: var(--wrong-color); color: white; border-color: var(--wrong-color); }
+
+        /* Input for Fill in the blanks */
+        .input-container {
+            margin: 20px 0;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            outline: none;
+        }
+
+        .input-field:focus { border-color: var(--primary-color); }
+
+        /* Flashcard Styles */
+        .flashcard-container {
+            perspective: 1000px;
+            height: 200px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        .flashcard {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .flashcard.flipped { transform: rotateY(180deg); }
+
+        .flashcard-front, .flashcard-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .flashcard-front { background: #fffbe6; border: 2px dashed #f39c12; }
+        .flashcard-back { background: #e8f5e9; color: #2e7d32; transform: rotateY(180deg); border: 2px solid #2e7d32; }
+
+        /* Feedback Modal */
+        #feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 12px;
+            display: none;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        /* Buttons */
+        .btn-main {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            box-shadow: 0 4px 0 #5fa38f;
+            transition: transform 0.1s;
+            margin-top: 20px;
+        }
+
+        .btn-main:active { transform: translateY(3px); box-shadow: none; }
+
+        /* Summary Screen */
+        .summary-score { font-size: 3rem; color: var(--primary-color); margin: 20px 0; }
+
+        /* Mobile specific adjustments */
+        @media (max-width: 480px) {
+            #game-container { padding: 20px; border-radius: 15px; }
+            h1 { font-size: 1.4rem; }
+            .question-text { font-size: 1.1rem; }
+            .btn-option { padding: 12px 15px; font-size: 0.95rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="progress-container">
+        <div id="progress-bar"></div>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="screen active">
+        <h1>CHINH PHỤC KHOA HỌC 5</h1>
+        <div style="text-align: center; margin-bottom: 20px;">
+            <p>Chào mừng con đến với hành trình khám phá khoa học! Hãy cùng nhau vượt qua 50 thử thách thú vị nhé.</p>
+            <div style="font-size: 4rem;">🔬🦠🌍</div>
+        </div>
+        <button class="btn-main" onclick="startGame()">BẮT ĐẦU NGAY</button>
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="quiz-screen" class="screen">
+        <div class="stats">Câu hỏi <span id="current-idx">1</span>/50</div>
+        <div id="question-area">
+            <!-- Question content injected here -->
+        </div>
+        
+        <div id="feedback"></div>
+        <button id="next-btn" class="btn-main" style="display: none;" onclick="nextQuestion()">TIẾP THEO</button>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="result-screen" class="screen">
+        <h1>CHÚC MỪNG CON!</h1>
+        <div style="text-align: center;">
+            <p>Con đã hoàn thành cuộc hành trình!</p>
+            <div class="summary-score"><span id="final-score">0</span>/50</div>
+            <p id="result-msg"></p>
+            <button class="btn-main" onclick="location.reload()">CHƠI LẠI</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Database câu hỏi
+    const quizData = [
+        { type: 'mc', q: 'Kích thước của vi khuẩn như thế nào?', a: ['Rất lớn', 'To bằng hạt cát', 'Nhìn thấy được bằng mắt thường', 'Rất nhỏ, không nhìn thấy được bằng mắt thường'], c: 3, note: 'Vi khuẩn cực kỳ nhỏ bé, chỉ quan sát được dưới kính hiển vi.' },
+        { type: 'mc', q: 'Đặc điểm của kính hiển vi là gì?', a: ['Dùng để soi gương', 'Giúp nhìn vật ở xa như kính viễn vọng', 'Độ phóng đại lớn (hàng trăm, hàng nghìn lần)', 'Chỉ phóng đại gấp 2 lần'], c: 2, note: 'Kính hiển vi giúp ta nhìn thấy những vật siêu nhỏ như vi khuẩn.' },
+        { type: 'mc', q: 'Tại sao cần bọc riêng thực phẩm tươi sống?', a: ['Để cho đẹp', 'Để tránh vi khuẩn lây lan sang thực phẩm khác', 'Để thực phẩm nhanh chín', 'Để tiết kiệm không gian'], c: 1, note: 'Việc bọc riêng giúp ngăn chặn sự lây nhiễm chéo vi khuẩn.' },
+        { type: 'mc', q: 'Vi khuẩn lắc-tíc thường có ở đâu?', a: ['Có sẵn trong tự nhiên', 'Chỉ có trong phòng thí nghiệm', 'Trong đất đá khô cằn', 'Trong nước sôi'], c: 0, note: 'Vi khuẩn lắc-tíc tồn tại tự nhiên trên bề mặt nhiều loại thực phẩm.' },
+        { type: 'mc', q: 'Vai trò của vi khuẩn lắc-tíc là gì?', a: ['Gây đau bụng', 'Tăng hương vị, giá trị dinh dưỡng và bảo quản thực phẩm', 'Làm thực phẩm nhanh hỏng', 'Không có tác dụng gì'], c: 1, note: 'Vi khuẩn này giúp lên men, tạo vị chua ngon và bổ sung lợi khuẩn.' },
+        { type: 'mc', q: 'Tại sao sữa chua có lợi cho sức khỏe?', a: ['Nhiều dinh dưỡng và chứa vi khuẩn có ích', 'Nó có màu trắng', 'Vì nó ngọt', 'Vì nó rẻ'], c: 0, note: 'Lợi khuẩn trong sữa chua giúp hỗ trợ hệ tiêu hóa.' },
+        { type: 'mc', q: 'Nguyên nhân chính gây ra sâu răng?', a: ['Do uống nước lạnh', 'Vi khuẩn trong miệng phá hủy men răng', 'Do ăn quá nhiều cơm', 'Do di truyền'], c: 1, note: 'Vi khuẩn lên men đường từ thức ăn tạo axit làm mòn men răng.' },
+        { type: 'mc', q: 'Việc làm nào KHÔNG phải nguy cơ gây sâu răng?', a: ['Ăn nhiều bánh kẹo', 'Không đánh răng tối', 'Để thức ăn dính lâu trên răng', 'Khám răng định kỳ 6 tháng'], c: 3, note: 'Khám răng định kỳ giúp phát hiện và phòng ngừa sâu răng.' },
+        { type: 'mc', q: 'Tại sao ăn đồ ngọt dễ bị sâu răng?', a: ['Vi khuẩn dùng đường tạo chất làm hại men răng', 'Đường làm răng yếu đi trực tiếp', 'Đường có màu đen bám vào răng', 'Đường làm đau lợi'], c: 0, note: 'Mảng bám đường là thức ăn lý tưởng cho vi khuẩn hại răng.' },
+        { type: 'mc', q: 'Vi khuẩn tả thường lây lan mạnh ở đâu?', a: ['Nguồn nước bẩn và thực phẩm ô nhiễm', 'Trong không khí sạch', 'Trong các hiệu thuốc', 'Ở trên núi cao'], c: 0, note: 'Môi trường ẩm thấp, bẩn là nơi cư ngụ của vi khuẩn tả.' },
+        { type: 'mc', q: 'Bệnh tả lây truyền chủ yếu qua con đường nào?', a: ['Đường hô hấp', 'Đường tiêu hóa', 'Tiếp xúc ngoài da', 'Lây qua ánh nhìn'], c: 1, note: 'Ăn uống phải thực phẩm chứa khuẩn tả là nguyên nhân chính.' },
+        { type: 'mc', q: 'Đối tượng nào có nguy cơ mắc bệnh tả cao nhất?', a: ['Người hay tập thể dục', 'Người ăn chín uống sôi', 'Người dùng nguồn nước chưa đun sôi, thực phẩm bẩn', 'Người hay rửa tay'], c: 2, note: 'Vệ sinh kém là nguy cơ hàng đầu của bệnh tả.' },
+        { type: 'mc', q: 'Tại sao rửa tay bằng xà phòng giúp phòng bệnh?', a: ['Làm tay trắng hơn', 'Để tay có mùi thơm', 'Để làm mềm da tay', 'Giúp tiêu diệt và loại bỏ vi khuẩn'], c: 3, note: 'Xà phòng phá hủy màng tế bào của nhiều loại vi khuẩn gây bệnh.' },
+        { type: 'mc', q: 'Sự sinh sản ở người là gì?', a: ['Sự kết hợp giữa trứng của mẹ và tinh trùng của bố', 'Việc mua em bé ở cửa hàng', 'Sự lớn lên tự nhiên', 'Chỉ là việc em bé chào đời'], c: 0, note: 'Đây là quá trình duy trì nòi giống của loài người.' },
+        { type: 'mc', q: 'Ý nghĩa của sự sinh sản với xã hội?', a: ['Tạo ra lực lượng lao động tương lai', 'Để vui cửa vui nhà', 'Không có ý nghĩa gì', 'Để tiêu thụ hàng hóa'], c: 0, note: 'Sinh sản đảm bảo sự kế thừa và phát triển của xã hội.' },
+        { type: 'mc', q: 'Cơ thể người được hình thành từ đâu?', a: ['Trứng kết hợp tinh trùng tạo thành hợp tử', 'Từ một cái cây', 'Từ đất sét', 'Tự nhiên xuất hiện'], c: 0, note: 'Hợp tử là tế bào đầu tiên của một cơ thể mới.' },
+        { type: 'mc', q: 'Hợp tử phát triển ở đâu trong cơ thể mẹ?', a: ['Trong dạ dày', 'Trong tim', 'Trong tử cung', 'Trong phổi'], c: 2, note: 'Tử cung là nơi nuôi dưỡng thai nhi suốt thai kỳ.' },
+        { type: 'mc', q: 'Phôi sau một thời gian sẽ phát triển thành gì?', a: ['Em bé ngay lập tức', 'Hợp tử mới', 'Thai nhi', 'Một cơ quan khác'], c: 2, note: 'Quá trình: Hợp tử -> Phôi -> Thai nhi.' },
+        { type: 'mc', q: 'Cơ quan sinh dục của bố tạo ra tế bào gì?', a: ['Tế bào trứng', 'Tinh trùng', 'Tế bào máu', 'Tế bào xương'], c: 1, note: 'Bố tạo tinh trùng, mẹ tạo trứng.' },
+        { type: 'blank', q: 'Điền vào chỗ trống: Tinh trùng + Trứng -> Hợp tử -> Phôi -> (...) -> Em bé.', c: 'Thai nhi', note: 'Giai đoạn sau phôi là thai nhi.' },
+        { type: 'mc', q: 'Thời gian từ lúc thụ tinh đến khi em bé sinh ra thường là bao lâu?', a: ['3 tháng', 'Khoảng 9 tháng', '12 tháng', '24 tháng'], c: 1, note: 'Trung bình thai kỳ ở người kéo dài khoảng 38-40 tuần.' },
+        { type: 'mc', q: 'Tuổi vị thành niên là giai đoạn nào?', a: ['Chuyển tiếp từ trẻ em sang người lớn', 'Lúc vừa sinh ra', 'Khi đã về già', 'Lúc bắt đầu đi học mẫu giáo'], c: 0, note: 'Đây là giai đoạn thay đổi mạnh mẽ về tâm sinh lý.' },
+        { type: 'mc', q: 'Giai đoạn thơ ấu được tính ở độ tuổi nào?', a: ['Dưới 18 tuổi', 'Từ 10 đến 15 tuổi', 'Dưới 9 tuổi', 'Trên 20 tuổi'], c: 2, note: 'Thơ ấu là giai đoạn trước tuổi vị thành niên.' },
+        { type: 'mc', q: 'Giai đoạn đầu của tuổi vị thành niên gọi là gì?', a: ['Tuổi trưởng thành', 'Tuổi già', 'Tuổi nhi đồng', 'Tuổi dậy thì'], c: 3, note: 'Dậy thì đánh dấu sự bắt đầu của tuổi vị thành niên.' },
+        { type: 'mc', q: 'Tuổi dậy thì ở con gái thường bắt đầu khi nào?', a: ['Từ 15 đến 20 tuổi', 'Từ 8 đến 13 tuổi', 'Từ 5 đến 7 tuổi', 'Sau 18 tuổi'], c: 1, note: 'Con gái thường dậy thì sớm hơn con trai một chút.' },
+        { type: 'mc', q: 'Ở tuổi dậy thì, cơ thể có sự thay đổi lớn về?', a: ['Chiều cao không đổi', 'Chỉ thay đổi giọng nói', 'Các đặc điểm sinh học và sinh dục', 'Không có gì thay đổi'], c: 2, note: 'Cơ thể bắt đầu phát triển để có khả năng sinh sản.' },
+        { type: 'mc', q: 'Đặc điểm nào của con người thường ít thay đổi nhất theo thời gian?', a: ['Đặc điểm sinh học (giới tính, nhóm máu)', 'Sở thích', 'Nghề nghiệp', 'Cân nặng'], c: 0, note: 'Giới tính sinh học được quy định từ khi hình thành hợp tử.' },
+        { type: 'mc', q: 'Đặc điểm sinh học của mỗi người được hình thành khi nào?', a: ['Ngay từ khi là phôi thai trong bụng mẹ', 'Khi đi học', 'Khi trưởng thành', 'Khi về già'], c: 0, note: 'Mã di truyền quyết định đặc điểm sinh học từ rất sớm.' },
+        { type: 'mc', q: 'Đâu là một ví dụ về đặc điểm xã hội?', a: ['Mắt đen', 'Làm nghề giáo viên', 'Mũi cao', 'Tóc xoăn'], c: 1, note: 'Đặc điểm xã hội liên quan đến vai trò, công việc trong xã hội.' },
+        { type: 'mc', q: 'Hoàng thích vẽ, đá bóng và muốn làm đầu bếp. Đó là?', a: ['Đặc điểm sinh học', 'Đặc điểm di truyền', 'Chiều cao', 'Đặc điểm xã hội'], c: 3, note: 'Sở thích và định hướng nghề nghiệp thuộc về đặc điểm xã hội.' },
+        { type: 'mc', q: 'Chi có mặt tròn, mũi cao và tóc xoăn. Đó là?', a: ['Đặc điểm xã hội', 'Đặc điểm sinh học', 'Nghề nghiệp', 'Tính cách'], c: 1, note: 'Ngoại hình là các đặc điểm sinh học.' },
+        { type: 'mc', q: 'Tại sao tuổi dậy thì có tầm quan trọng đặc biệt?', a: ['Cơ thể phát triển nhanh', 'Tâm lý có nhiều thay đổi', 'Giai đoạn chuẩn bị làm người lớn', 'Tất cả các ý trên'], c: 3, note: 'Đây là bước ngoặt quan trọng của đời người.' },
+        { type: 'mc', q: 'Nhóm thực phẩm nào cần được bổ sung ở tuổi dậy thì?', a: ['Chỉ ăn thịt', 'Chỉ ăn rau', 'Đầy đủ 4 nhóm chất (đạm, béo, đường bột, vitamin)', 'Chỉ uống nước ngọt'], c: 2, note: 'Dinh dưỡng cân bằng giúp cơ thể phát triển tối đa.' },
+        { type: 'mc', q: 'Cách tốt nhất để bảo vệ sức khỏe tuổi dậy thì?', a: ['Chỉ ngủ mà không vận động', 'Ăn đủ chất, vệ sinh cơ thể sạch sẽ, tập thể dục', 'Ăn càng nhiều đồ chiên rán càng tốt', 'Không cần làm gì cả'], c: 1, note: 'Lối sống lành mạnh là chìa khóa của sức khỏe.' },
+        { type: 'mc', q: 'Việc làm nào dễ gây mụn trứng cá ở tuổi dậy thì?', a: ['Rửa mặt bằng nước sạch', 'Ăn nhiều trái cây', 'Thường xuyên chạm tay bẩn lên mặt hoặc nặn mụn', 'Ngủ đủ giấc'], c: 2, note: 'Tay bẩn chứa nhiều vi khuẩn khiến mụn viêm nặng hơn.' },
+        { type: 'mc', q: 'Việc nào không nên làm để bảo vệ sức khỏe tâm thần?', a: ['Xem điện thoại quá nhiều và thức khuya', 'Đọc sách', 'Giúp đỡ cha mẹ', 'Đi dạo công viên'], c: 0, note: 'Ánh sáng xanh và thiếu ngủ gây hại cho não bộ.' },
+        { type: 'mc', q: 'Chất nào sau đây TUYỆT ĐỐI không nên thử?', a: ['Rượu bia, thuốc lá, ma túy', 'Nước cam', 'Sữa tươi', 'Nước lọc'], c: 0, note: 'Các chất gây nghiện tàn phá sức khỏe và tương lai.' },
+        { type: 'mc', q: 'Cách chăm sóc da mặt đúng cách là gì?', a: ['Dùng thật nhiều mỹ phẩm đắt tiền', 'Nặn mụn mỗi ngày', 'Để mặc kệ không rửa', 'Rửa mặt bằng nước sạch thường xuyên'], c: 3, note: 'Giữ da sạch giúp lỗ chân lông thông thoáng.' },
+        { type: 'mc', q: 'Nguy cơ bị xâm hại có thể đến từ ai?', a: ['Chỉ người lạ', 'Chỉ người quen', 'Cả người lạ và người quen', 'Không có ai cả'], c: 2, note: 'Cần cảnh giác và biết cách bảo vệ bản thân với mọi đối tượng nghi vấn.' },
+        { type: 'mc', q: 'Khi cảm thấy gặp nguy hiểm, con nên làm gì?', a: ['Kêu cứu lớn, bỏ chạy và báo ngay cho người lớn tin cậy', 'Đứng im chịu đựng', 'Không nói cho ai biết', 'Đi theo người lạ'], c: 0, note: 'Lên tiếng là cách tốt nhất để nhận sự giúp đỡ.' },
+        { type: 'mc', q: 'Nếu bị ai đó ép buộc làm điều con không muốn, con nên?', a: ['Nói "Không" quyết liệt và tìm cách thoát ra', 'Nghe lời họ', 'Cho họ tiền', 'Im lặng'], c: 0, note: 'Quyền từ chối là quyền cơ bản của mỗi đứa trẻ.' },
+        { type: 'mc', q: 'Hành động nào có nguy cơ dẫn đến bị xâm hại?', a: ['Đi học cùng bạn', 'Mở cửa cho người lạ vào nhà khi ở nhà một mình', 'Chơi ở nơi đông người', 'Kể chuyện cho bố mẹ nghe'], c: 1, note: 'Không bao giờ cho người lạ vào nhà khi không có người lớn.' },
+        { type: 'mc', q: 'Nếu cảm thấy có người đang đi theo dõi mình, con nên?', a: ['Chạy vào chỗ tối', 'Đến chỗ đông người hoặc đồn cảnh sát gần nhất', 'Đứng lại thách thức', 'Khóc tại chỗ'], c: 1, note: 'Nơi đông người là nơi an toàn hơn.' },
+        { type: 'mc', q: 'Môi trường bao gồm những yếu tố nào?', a: ['Ánh sáng, không khí, đất, nước, sinh vật...', 'Chỉ có cây cối', 'Chỉ có con người', 'Chỉ có nhà cửa'], c: 0, note: 'Môi trường là tất cả những gì bao quanh chúng ta.' },
+        { type: 'mc', q: 'Môi trường cung cấp cho con người những gì?', a: ['Tiền bạc', 'Thức ăn, nước uống, nơi ở và điều kiện sống', 'Chỉ cung cấp không khí', 'Không cung cấp gì'], c: 1, note: 'Con người không thể tồn tại nếu thiếu môi trường.' },
+        { type: 'tf', q: 'Con người dựa vào môi trường để sản xuất và phát triển kinh tế.', c: 'Đúng', note: 'Mọi hoạt động sản xuất đều sử dụng tài nguyên từ môi trường.' },
+        { type: 'mc', q: 'Việc làm nào góp phần bảo vệ môi trường?', a: ['Vứt rác xuống sông', 'Xử lý nước thải trước khi thải ra môi trường', 'Chặt phá rừng', 'Dùng nhiều túi nilon'], c: 1, note: 'Xử lý chất thải giúp giảm ô nhiễm nguồn nước.' },
+        { type: 'mc', q: 'Tài nguyên thiên nhiên có nguồn gốc từ đâu?', a: ['Do con người tạo ra hoàn toàn', 'Có sẵn trong tự nhiên', 'Nhập khẩu từ hành tinh khác', 'Từ nhà máy'], c: 1, note: 'Tài nguyên là những của cải có sẵn trong thiên nhiên.' },
+        { type: 'mc', q: 'Mục đích con người sử dụng tài nguyên là gì?', a: ['Để phá hủy trái đất', 'Để lãng phí', 'Để đáp ứng nhu cầu sống và phát triển', 'Không có mục đích'], c: 2, note: 'Tài nguyên phục vụ đời sống và sản xuất.' },
+        { type: 'flash', q: 'Hãy kể tên một số hành động tích cực bảo vệ môi trường?', a: ['Sử dụng phân hữu cơ, thuốc trừ sâu sinh học, trồng rừng, phân loại rác...'], c: 0, note: 'Mỗi hành động nhỏ đều giúp trái đất xanh hơn.' }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let canAnswer = true;
+
+    // Khởi tạo game
+    function startGame() {
+        document.getElementById('start-screen').classList.remove('active');
+        document.getElementById('quiz-screen').classList.add('active');
+        showQuestion();
+    }
+
+    // Hiển thị câu hỏi
+    function showQuestion() {
+        canAnswer = true;
+        const q = quizData[currentQuestionIndex];
+        const container = document.getElementById('question-area');
+        const feedback = document.getElementById('feedback');
+        const nextBtn = document.getElementById('next-btn');
+        
+        feedback.style.display = 'none';
+        nextBtn.style.display = 'none';
+        
+        document.getElementById('current-idx').innerText = currentQuestionIndex + 1;
+        updateProgressBar();
+
+        let html = `<div class="question-text">${q.q}</div>`;
+
+        if (q.type === 'mc') {
+            html += `<div class="options-grid">`;
+            q.a.forEach((opt, idx) => {
+                html += `<button class="btn-option" onclick="checkAnswer(${idx})">${opt}</button>`;
+            });
+            html += `</div>`;
+        } else if (q.type === 'tf') {
+            html += `<div class="options-grid">
+                <button class="btn-option" onclick="checkAnswer('Đúng')">Đúng</button>
+                <button class="btn-option" onclick="checkAnswer('Sai')">Sai</button>
+            </div>`;
+        } else if (q.type === 'blank') {
+            html += `<div class="input-container">
+                <input type="text" id="blank-input" class="input-field" placeholder="Nhập đáp án của con...">
+                <button class="btn-main" onclick="checkBlank()">KIỂM TRA</button>
+            </div>`;
+        } else if (q.type === 'flash') {
+            html += `<div class="flashcard-container" onclick="this.querySelector('.flashcard').classList.toggle('flipped')">
+                <div class="flashcard">
+                    <div class="flashcard-front">Nhấn để xem đáp án gợi ý</div>
+                    <div class="flashcard-back">${q.a[0]}</div>
+                </div>
+            </div>
+            <p style="text-align:center; font-style:italic; color:#777;">(Dạng câu hỏi tự luận - Hãy tự trả lời rồi xem đáp án nhé!)</p>
+            <button class="btn-main" onclick="checkAnswer(0)">CON ĐÃ TRẢ LỜI XONG</button>`;
+        }
+
+        container.innerHTML = html;
+    }
+
+    // Kiểm tra đáp án trắc nghiệm / Đúng Sai
+    function checkAnswer(choice) {
+        if (!canAnswer) return;
+        canAnswer = false;
+
+        const q = quizData[currentQuestionIndex];
+        let isCorrect = false;
+
+        if (q.type === 'mc') {
+            isCorrect = (choice === q.c);
+            const btns = document.querySelectorAll('.btn-option');
+            btns[choice].classList.add(isCorrect ? 'correct' : 'wrong');
+            if (!isCorrect) btns[q.c].classList.add('correct');
+        } else if (q.type === 'tf' || q.type === 'flash') {
+            isCorrect = (choice === q.c);
+            const btns = document.querySelectorAll('.btn-option');
+            if (q.type === 'tf') {
+                // Highlighting logic for True/False
+                btns.forEach(b => {
+                    if (b.innerText === q.c) b.classList.add('correct');
+                    else if (b.innerText === choice) b.classList.add('wrong');
+                });
+            }
+        }
+
+        showFeedback(isCorrect, q.note);
+    }
+
+    // Kiểm tra điền từ
+    function checkBlank() {
+        if (!canAnswer) return;
+        const input = document.getElementById('blank-input');
+        const val = input.value.trim().toLowerCase();
+        const q = quizData[currentQuestionIndex];
+        
+        if (val === "") return;
+        canAnswer = false;
+        
+        const isCorrect = (val === q.c.toLowerCase());
+        showFeedback(isCorrect, q.note);
+    }
+
+    // Hiển thị phản hồi
+    function showFeedback(isCorrect, note) {
+        const fb = document.getElementById('feedback');
+        fb.style.display = 'block';
+        if (isCorrect) {
+            score++;
+            fb.style.backgroundColor = '#e8f5e9';
+            fb.style.color = '#2e7d32';
+            fb.innerHTML = `🌟 CHÍNH XÁC! <br><small>${note}</small>`;
+        } else {
+            fb.style.backgroundColor = '#fdecea';
+            fb.style.color = '#c62828';
+            fb.innerHTML = `✖ CHƯA ĐÚNG RỒI! <br><small>${note}</small>`;
+        }
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    // Qua câu tiếp theo
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < quizData.length) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    // Cập nhật thanh tiến độ
+    function updateProgressBar() {
+        const percent = (currentQuestionIndex / quizData.length) * 100;
+        document.getElementById('progress-bar').style.width = percent + '%';
+    }
+
+    // Hiển thị kết quả cuối cùng
+    function showResult() {
+        document.getElementById('quiz-screen').classList.remove('active');
+        document.getElementById('result-screen').classList.add('active');
+        document.getElementById('progress-bar').style.width = '100%';
+        
+        document.getElementById('final-score').innerText = score;
+        let msg = "";
+        if (score >= 45) msg = "Quá tuyệt vời! Con là một nhà khoa học nhí xuất sắc! 🏆";
+        else if (score >= 35) msg = "Làm tốt lắm! Con đã nắm rất vững kiến thức rồi đấy! 🌟";
+        else if (score >= 25) msg = "Khá tốt! Con hãy ôn tập thêm một chút để đạt điểm cao hơn nhé! 👍";
+        else msg = "Con hãy cố gắng đọc kỹ bài hơn và thử sức lại lần nữa nhé! 💪";
+        
+        document.getElementById('result-msg').innerText = msg;
+    }
+</script>
+
+</body>
+</html>
